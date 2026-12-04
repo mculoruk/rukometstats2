@@ -169,6 +169,13 @@
     #viewPanel { position: fixed; inset: 0; z-index: 70; background: #020617; display: none; flex-direction: column; }
     #viewBar { display: flex; gap: 6px; align-items: center; padding: 8px; background: #0f172a; border-bottom: 1px solid #1e293b; }
     #viewBar .vt { flex: 1; font-size: 13px; font-weight: 700; color: #fbbf24; }
+    #resultRow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; background: #0f172a; border-bottom: 1px solid #1e293b; font-size: 12px; }
+    #resultRow .rl { font-weight: 700; color: #94a3b8; }
+    #resultRow .rs { display: flex; align-items: center; gap: 4px; color: #64748b; font-size: 11px; }
+    #resultRow input { width: 52px; background: #020617; border: 1px solid #334155; color: #f8fafc; font-family: monospace; font-size: 18px; font-weight: 700; text-align: center; padding: 4px 2px; border-radius: 6px; }
+    #resultRow input:focus { outline: none; border-color: #f59e0b; }
+    #resultRow .colon { font-size: 18px; font-weight: 900; color: #e2e8f0; }
+    #resultFile { flex: 1 1 100%; font-family: monospace; font-size: 11px; color: #64748b; overflow-wrap: anywhere; }
     #viewBody { flex: 1; overflow: auto; padding: 6px; }
     #viewBody table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: monospace; }
     #viewBody th { position: sticky; top: 0; background: #1e293b; color: #fbbf24; text-align: left; padding: 6px 5px; }
@@ -208,16 +215,6 @@
     #goalBar .vt { flex: 1; font-size: 13px; font-weight: 700; color: #fbbf24; }
     #goalHint { text-align: center; font-size: 11px; color: #94a3b8; padding: 4px; }
     #goalBody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; position: relative; }
-    /* opponent shots */
-    #secOpp { padding: 6px; }
-    .opp-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; align-items: stretch; }
-    .opp-lbl { font-size: 11px; font-weight: 700; color: #94a3b8; display: flex; align-items: center; padding: 0 2px; }
-    .opp-btn { padding: 10px 4px; font-size: 12px; display: flex; justify-content: center; align-items: center; gap: 6px; white-space: nowrap; }
-    .opp-btn .n { font-family: monospace; font-size: 15px; font-weight: 900; }
-    #btnOppOn { background: #0c4a6e; color: #bae6fd; border: 1px solid #0284c7; }
-    #btnOppOff { background: #292524; color: #d6d3d1; border: 1px solid #57534e; }
-    @media (max-width: 899px) { #secOpp { flex: 0 0 auto; } .opp-btn { padding: 8px 2px; font-size: 11px; } }
-    @media (max-width: 899px) and (max-height: 620px) { .opp-btn { padding: 5px 2px; } }
     /* block row in the court window */
     #courtBar #courtTitle { min-width: 0; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
     #courtBlocks { display: flex; gap: 4px; align-items: center; padding: 2px; border-radius: 8px; border: 1px solid transparent; flex: 0 0 auto; }
@@ -342,13 +339,6 @@
         </section>
       </div>
 
-      <section id="secOpp" class="card">
-        <div class="opp-row">
-          <span class="opp-lbl">Protivnik</span>
-          <button id="btnOppOn" class="opp-btn" onclick="saveOpponent('PROTIVNIK_OKVIR')">U okvir <span id="oppOnN" class="n">0</span></button>
-          <button id="btnOppOff" class="opp-btn" onclick="saveOpponent('PROTIVNIK_IZVAN')">Izvan <span id="oppOffN" class="n">0</span></button>
-        </div>
-      </section>
     </div>
 
     <div class="col col-right">
@@ -440,6 +430,13 @@
       <button id="btnShare" onclick="shareCSV()" class="btn-slate" style="display:none;">Podijeli</button>
       <button onclick="closeView()" class="btn-rose">✕</button>
     </div>
+    <div id="resultRow">
+      <span class="rl">Konačni rezultat</span>
+      <span class="rs">Mi <input id="resHome" type="text" inputmode="numeric" maxlength="3" placeholder="–" oninput="saveResult()"></span>
+      <span class="colon">:</span>
+      <span class="rs"><input id="resAway" type="text" inputmode="numeric" maxlength="3" placeholder="–" oninput="saveResult()"> Protivnik</span>
+      <span id="resultFile"></span>
+    </div>
     <div id="viewBody"></div>
   </div>
   <div id="toast"></div>
@@ -476,7 +473,7 @@
       var sz = localStorage.getItem('handball_zones_v2');
       if (sz) { var pz = JSON.parse(sz); if (pz.length>0) zones = pz; }
       var se = localStorage.getItem('handball_events');
-      if (se) { loggedEvents = JSON.parse(se); }
+      if (se) { loggedEvents = JSON.parse(se).filter(function(e) { return e.outcome !== 'PROTIVNIK_OKVIR' && e.outcome !== 'PROTIVNIK_IZVAN'; }); }
       var gn = localStorage.getItem('handball_gamename');
       if (gn) { gameName = gn; document.getElementById('inputGameName').value = gameName; }
     } catch(e) {
@@ -522,6 +519,8 @@
     function clearAllEvents() {
       if (confirm("Jeste li sigurni da želite obrisati sve unose šuteva za ovu utakmicu?")) {
         loggedEvents = [];
+        result = { home: '', away: '' };
+        try { localStorage.setItem('handball_result', JSON.stringify(result)); } catch (e) {}
         saveLocalStorage();
         renderEventsLog();
         showToast("Svi unosi su obrisani");
@@ -671,39 +670,6 @@
       saveEvent(zoneCode);
     }
 
-    function isOpp(e) { return e.outcome === 'PROTIVNIK_OKVIR' || e.outcome === 'PROTIVNIK_IZVAN'; }
-    // U okvir = PROTIVNIK_OKVIR + svaka OBRANA (obrana je uvijek šut protivnika u okvir)
-    function oppCounts() {
-      var on = 0, off = 0, saves = 0;
-      loggedEvents.forEach(function(e) {
-        if (e.outcome === 'PROTIVNIK_OKVIR') on++;
-        else if (e.outcome === 'PROTIVNIK_IZVAN') off++;
-        else if (e.outcome === 'OBRANA') saves++;
-      });
-      return { on: on + saves, off: off, saves: saves };
-    }
-    function renderOppCounts() {
-      var c = oppCounts();
-      document.getElementById('oppOnN').innerText = c.on;
-      document.getElementById('oppOffN').innerText = c.off;
-    }
-    // Ne dira trenutni unos našeg šuta (odabrani igrač, asistent, vrijeme ostaju)
-    function saveOpponent(type) {
-      var t = elapsed();
-      var e = {
-        id: Date.now(), timestamp: getFormattedTime(t), seconds: t,
-        half: videoMode ? (t >= HALF_SECONDS ? 2 : 1) : half,
-        shooter: '', assist: '', outcome: type, blocks: '', zone: '', x: '', y: '', src: '', goal: ''
-      };
-      loggedEvents.unshift(e);
-      saveLocalStorage();
-      renderEventsLog();
-      var c = oppCounts();
-      showToast('✓ Protivnik ' + (type === 'PROTIVNIK_OKVIR' ? 'u okvir · ukupno ' + c.on + (c.saves ? ' (' + c.saves + ' obr.)' : '') : 'izvan · ukupno ' + c.off) + (videoMode ? ' · min ' + (Math.floor(t / 60) + 1) : ''));
-      try { if (navigator.vibrate) navigator.vibrate(30); } catch (x) {}
-    }
-    function oppLabel(o) { return o === 'PROTIVNIK_OKVIR' ? 'PROTIVNIK – OKVIR' : 'PROTIVNIK – IZVAN'; }
-
     function saveEvent(zoneCode, xm, ym, src) {
       var t = videoMode ? videoSecs : (activeTime !== null ? activeTime : elapsed());
       var eventObj = {
@@ -742,19 +708,12 @@
     function renderEventsLog() {
       if (videoMode) renderMinutes();
       var container = document.getElementById('eventsLog');
-      document.getElementById('eventCountBadge').innerText = loggedEvents.filter(function(e) { return !isOpp(e); }).length + ' šuteva';
-      renderOppCounts();
+      document.getElementById('eventCountBadge').innerText = loggedEvents.length + ' šuteva';
       if (loggedEvents.length === 0) {
         container.innerHTML = '<div style="color:#64748b; text-align:center; padding:6px; font-style:italic;">Nema unesenih šuteva.</div>';
         return;
       }
       container.innerHTML = loggedEvents.map(function(e) {
-        if (isOpp(e)) {
-          return '<div class="log-item"><div>' +
-            '<span style="font-family:monospace; color:#94a3b8;">' + e.timestamp + '</span> ' +
-            '<strong style="color:' + (e.outcome === 'PROTIVNIK_OKVIR' ? '#7dd3fc' : '#a8a29e') + '; margin:0 4px;">' + oppLabel(e.outcome) + '</strong>' +
-            '</div></div>';
-        }
         var color = '#34d399', label = e.outcome || 'GOL';
         if (label === 'PROMASAJ') { color = '#f87171'; label = 'PROMAŠAJ'; }
         else if (label === 'OBRANA') { color = '#93c5fd'; label = 'OBRANA'; }
@@ -781,7 +740,7 @@
       var removed = loggedEvents.shift();
       saveLocalStorage();
       renderEventsLog();
-      showToast('Obrisano ' + (isOpp(removed) ? oppLabel(removed.outcome) : '#' + removed.shooter), 'Vrati', function() { loggedEvents.unshift(removed); saveLocalStorage(); renderEventsLog(); showToast('✓ Vraćeno'); });
+      showToast('Obrisano #' + removed.shooter, 'Vrati', function() { loggedEvents.unshift(removed); saveLocalStorage(); renderEventsLog(); showToast('✓ Vraćeno'); });
     }
 
     var toastTimer = null, wakeLock = null;
@@ -1064,15 +1023,35 @@
       return (mins < 10 ? '0' : '') + mins + ':' + (s2 < 10 ? '0' : '') + s2;
     }
 
+    var result = { home: '', away: '' };
+    try { var rs = JSON.parse(localStorage.getItem('handball_result') || 'null'); if (rs) result = { home: rs.home || '', away: rs.away || '' }; } catch (e) {}
+    function cleanScore(v) { return String(v).replace(/[^0-9]/g, '').slice(0, 3); }
+    function saveResult() {
+      var h = document.getElementById('resHome'), a = document.getElementById('resAway');
+      h.value = cleanScore(h.value); a.value = cleanScore(a.value);
+      result = { home: h.value, away: a.value };
+      try { localStorage.setItem('handball_result', JSON.stringify(result)); } catch (e) {}
+      renderResult(true);
+    }
+    function renderResult(keepInputs) {
+      if (!keepInputs) { document.getElementById('resHome').value = result.home; document.getElementById('resAway').value = result.away; }
+      document.getElementById('resultFile').innerText = 'Datoteka: ' + buildFileName();
+    }
+    function buildFileName() {
+      var name = document.getElementById('inputGameName').value || 'utakmica';
+      var score = (result.home !== '' && result.away !== '') ? '_' + result.home + '-' + result.away : '';
+      return (name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').toLowerCase() || 'utakmica') + score + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+    }
+
     function buildCSV() {
       var name = document.getElementById('inputGameName').value || 'utakmica';
       var q = function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
-      var rows = ['Utakmica;Poluvrijeme;Vrijeme;Sekunde;Igrac;Asistent;Ishod;Blok;Zona;X_m;Y_m;Izvor_lokacije;Gol_pozicija;Minuta'];
+      var rows = ['Utakmica;Poluvrijeme;Vrijeme;Sekunde;Igrac;Asistent;Ishod;Blok;Zona;X_m;Y_m;Izvor_lokacije;Gol_pozicija;Minuta;Rezultat_mi;Rezultat_protivnik'];
       loggedEvents.slice().reverse().forEach(function(e) {
-        rows.push([q(name), e.half || '', e.timestamp, e.seconds, (e.shooter === null || e.shooter === undefined) ? '' : e.shooter, e.assist || '', e.outcome || 'GOL', e.blocks, e.zone, String(e.x === undefined ? '' : e.x).replace('.', ','), String(e.y === undefined ? '' : e.y).replace('.', ','), isOpp(e) ? '' : (e.src || (e.x === undefined || e.x === '' ? 'zona' : 'dodir')), e.goal || '', Math.floor(e.seconds / 60) + 1].join(';'));
+        rows.push([q(name), e.half || '', e.timestamp, e.seconds, e.shooter, e.assist || '', e.outcome || 'GOL', e.blocks, e.zone, String(e.x === undefined ? '' : e.x).replace('.', ','), String(e.y === undefined ? '' : e.y).replace('.', ','), e.src || (e.x === undefined || e.x === '' ? 'zona' : 'dodir'), e.goal || '', Math.floor(e.seconds / 60) + 1, result.home, result.away].join(';'));
       });
       var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      var fname = name.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+      var fname = buildFileName();
       return { blob: blob, fname: fname };
     }
     function downloadCSV() {
@@ -1138,15 +1117,15 @@
       document.getElementById('mapHolder').appendChild(src);
     }
     function openView() {
-      var lab = { GOL: 'GOL', PROMASAJ: 'PROMAŠAJ', OBRANA: 'OBRANA', TEHNICKA: 'TEHNIČKA', PROTIVNIK_OKVIR: 'PROT. OKVIR', PROTIVNIK_IZVAN: 'PROT. IZVAN' };
-      var col = { GOL: '#34d399', PROMASAJ: '#f87171', OBRANA: '#93c5fd', TEHNICKA: '#f0abfc', PROTIVNIK_OKVIR: '#7dd3fc', PROTIVNIK_IZVAN: '#a8a29e' };
-      var oc = oppCounts();
-      document.getElementById('viewTitle').innerText = (document.getElementById('inputGameName').value || 'Utakmica') + ' · ' + loggedEvents.filter(function(e) { return !isOpp(e); }).length + ' šuteva · protivnik ' + oc.on + ' u okvir / ' + oc.off + ' izvan';
+      var lab = { GOL: 'GOL', PROMASAJ: 'PROMAŠAJ', OBRANA: 'OBRANA', TEHNICKA: 'TEHNIČKA'};
+      var col = { GOL: '#34d399', PROMASAJ: '#f87171', OBRANA: '#93c5fd', TEHNICKA: '#f0abfc'};
+      document.getElementById('viewTitle').innerText = (document.getElementById('inputGameName').value || 'Utakmica') + ' · ' + loggedEvents.length + ' šuteva';
+      renderResult();
       document.getElementById('btnShare').style.display = navigator.share ? '' : 'none';
       var body = '<table><tr><th>Pol</th><th>Min</th><th>Vrijeme</th><th>Igrač</th><th>Asist</th><th>Ishod</th><th>Blok</th><th>Zona</th><th>X</th><th>Y</th><th>Gol</th></tr>';
       loggedEvents.forEach(function(e) {
         var o = e.outcome || 'GOL';
-        body += '<tr><td>' + esc(e.half || '') + '</td><td>' + (Math.floor(e.seconds / 60) + 1) + '</td><td>' + esc(e.timestamp) + '</td><td>' + (isOpp(e) || e.shooter === null || e.shooter === '' ? '' : '#' + esc(e.shooter)) + '</td><td>' + (e.assist ? '#' + esc(e.assist) : '') +
+        body += '<tr><td>' + esc(e.half || '') + '</td><td>' + (Math.floor(e.seconds / 60) + 1) + '</td><td>' + esc(e.timestamp) + '</td><td>' + '#' + esc(e.shooter) + '</td><td>' + (e.assist ? '#' + esc(e.assist) : '') +
           '</td><td style="color:' + (col[o] || '#fff') + ';font-weight:700;">' + (lab[o] || esc(o)) + '</td><td>' + esc(e.blocks) + '</td><td>' + esc(e.zone) + '</td><td>' + esc(String(e.x === undefined ? '' : e.x).replace('.', ',')) + '</td><td>' + esc(String(e.y === undefined ? '' : e.y).replace('.', ',')) + '</td><td>' + esc(e.goal || '') + '</td></tr>';
       });
       body += '</table>';
