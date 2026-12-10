@@ -190,8 +190,8 @@
     #courtBar .cb { padding: 8px 12px; }
     #courtBar .cb.sel { background: #f59e0b; color: #020617; }
     #courtHint { text-align: center; font-size: 11px; color: #94a3b8; padding: 4px; }
-    #courtWrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 2px; }
-    #courtWrap svg { width: 100%; height: 100%; touch-action: manipulation; }
+    #courtWrap { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; padding: 2px 6px; }
+    #courtWrap svg { width: 100%; height: auto; max-height: calc(100dvh - 240px); touch-action: manipulation; }
     #courtFoot { padding: 8px; display: flex; justify-content: center; }
     #secBlocks { display: none !important; }
     .ob-row { grid-template-columns: 1fr !important; }
@@ -200,11 +200,12 @@
     #secZones { display: flex; flex-direction: column; }
     #btnOpenCourt { flex: 1; min-height: 60px; font-size: 16px; font-weight: 700; }
     #secZones { display: none !important; }
-    #courtFoot { align-items: center; gap: 12px; }
+    #courtFoot { align-items: center; gap: 12px; padding: 10px 8px; }
+    #courtFoot button { flex: 1; max-width: 320px; padding: 14px 8px; font-size: 16px; }
     #goalGrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; background: #1e293b; padding: 6px; border: 3px solid #e2e8f0; border-radius: 6px; width: min(92vw, 560px); height: min(62vw, 100%); max-height: 100%; }
     #goalGrid button { padding: 0; font-size: 36px; }
     #goalGrid button.sel { background: #f59e0b; color: #020617; }
-    @media (max-height: 520px) { #courtHint, #goalHint { display: none; } #courtFoot { padding: 4px; } }
+    @media (max-height: 520px) { #courtHint, #goalHint { display: none; } #courtFoot { padding: 4px; } #courtBlocks { margin-top: 4px; padding: 2px; } #courtBlocks .cb { padding: 6px 0; font-size: 18px; } #courtWrap svg { max-height: calc(100dvh - 150px); } }
     #secMinutes { flex: 0 0 auto; }
     #minuteGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
     #minuteGrid .mb { padding: 8px 0; font-size: 12px; min-width: 0; }
@@ -217,15 +218,56 @@
     #goalBody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; position: relative; }
     /* block row in the court window */
     #courtBar #courtTitle { min-width: 0; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
-    #courtBlocks { display: flex; gap: 4px; align-items: center; padding: 2px; border-radius: 8px; border: 1px solid transparent; flex: 0 0 auto; }
-    #courtBlocks .lbl { font-size: 11px; font-weight: 700; color: #94a3b8; padding: 0 2px; }
-    #courtBlocks .cb { width: 40px; padding: 6px 0; font-size: 16px; line-height: 1.2; font-family: monospace; }
+    #courtBlocks { display: flex; gap: 8px; align-items: center; margin: 8px 8px 0; padding: 6px; border-radius: 10px; border: 2px solid transparent; flex: 0 0 auto; }
+    #courtBlocks .lbl { font-size: 13px; font-weight: 700; color: #94a3b8; padding: 0 4px; }
+    #courtBlocks .cb { flex: 1; padding: 14px 0; font-size: 22px; line-height: 1.2; font-family: monospace; }
     #courtBlocks .cb.sel { background: #f59e0b; color: #020617; border-color: #f59e0b; }
     #courtBlocks.changed { background: #451a03; border-color: #f59e0b; }
     #courtBlocks.changed .lbl { color: #fbbf24; }
     @media (max-width: 599px) { #courtBar .nt { display: none; } #courtBar { gap: 4px; padding: 6px; } }
-    @media (max-width: 380px) { #courtBlocks .cb { width: 34px; } #courtBlocks .lbl { display: none; } }
+    @media (max-width: 380px) { #courtBlocks .lbl { font-size: 11px; padding: 0; } }
     .outLbl { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 11px; color: #64748b; pointer-events: none; }
+
+    /* ====== TABLET PORTRAIT (iPad upright): same one-screen layout, bigger targets, log fills the rest ====== */
+    @media (min-width: 600px) and (max-width: 899px) and (min-height: 800px) {
+      header { padding: 8px 12px; }
+      .header-container { gap: 8px 10px; }
+      .logo { font-size: 17px; }
+      .badge { font-size: 12px; padding: 2px 8px; }
+      .timer-val { font-size: 22px; }
+      .timer-box { padding: 4px 10px; }
+      button { font-size: 14px; }
+      .hg button { padding: 9px 14px; }
+      .hg-timer button { padding: 9px 12px; }
+      #inputGameName { font-size: 16px; padding: 4px 8px; }
+      main { gap: 10px; padding: 10px; }
+      .card { padding: 12px; border-radius: 10px; }
+      .card-header { margin-bottom: 10px; }
+      .section-title, .instr { font-size: 15px; }
+      .link-btn { font-size: 14px; }
+      .step-badge { font-size: 13px; padding: 2px 7px; }
+      .player-grid { gap: 8px; max-height: none; }
+      .btn-player { padding: 18px 4px; font-size: 22px; }
+      .sel-row { margin-top: 10px; gap: 8px; font-size: 15px; }
+      .sel-box { padding: 8px 10px; }
+      #secOutcome .ob-grid { gap: 10px; }
+      #secOutcome .ob-grid button { padding: 22px 6px; font-size: 18px; }
+      .log-card { flex: 1 1 auto; height: auto; min-height: 120px; }
+      .log-card .card-header span { font-size: 14px !important; }
+      .log-card .card-header button { font-size: 13px !important; padding: 6px 10px !important; }
+      #eventsLog { gap: 6px; }
+      .log-item { padding: 8px 10px; font-size: 14px; }
+      #toast { font-size: 16px; padding: 14px; }
+      #goalGrid button { font-size: 48px; }
+      #courtBar .vt, #goalBar .vt, #courtBar #courtTitle { font-size: 15px; }
+      #courtHint, #goalHint, .outLbl { font-size: 13px; }
+      #courtFoot button, #goalBar button, #courtBar > button { padding: 12px 16px; font-size: 15px; }
+      #courtBlocks { margin: 14px 12px 0; padding: 8px; gap: 12px; }
+      #courtBlocks .lbl { font-size: 17px; }
+      #courtBlocks .cb { padding: 26px 0; font-size: 32px; }
+      #courtFoot { padding: 14px 12px; }
+      #courtFoot button { max-width: none; padding: 26px 8px; font-size: 22px; }
+    }
   </style>
 </head>
 <body>
@@ -406,24 +448,17 @@
       <button onclick="skipGoal()" class="btn-slate">Preskoči →</button>
       <button onclick="closeGoal()" class="btn-rose">↩ Natrag</button>
     </div>
-    <div id="goalHint">Kamo je šut išao (pogled strijelca na gol) · izvan okvira = izvan gola</div>
+    <div id="goalHint">Kamo je šut išao (pogled strijelca na gol) · dodir sprema šut · izvan okvira = izvan gola</div>
     <div id="goalBody" onclick="goalOutside(event)"><div id="goalGrid"></div><span class="outLbl">dodir izvan okvira = šut izvan gola</span></div>
   </div>
   <div id="courtPanel">
     <div id="courtBar">
       <span id="courtTitle" class="vt"></span>
-      <div id="courtBlocks">
-        <span class="lbl">Blok</span>
-        <button id="cb0" onclick="courtBlock(0)" class="btn-slate cb">0</button>
-        <button id="cb1" onclick="courtBlock(1)" class="btn-slate cb">1</button>
-        <button id="cb2" onclick="courtBlock(2)" class="btn-slate cb">2</button>
-        <button id="cb3" onclick="courtBlock(3)" class="btn-slate cb">3</button>
-      </div>
       <button onclick="closeCourt()" class="btn-rose" title="Natrag">↩<span class="nt"> Natrag</span></button>
     </div>
-    <div id="courtHint">Dodir = označi mjesto · dvostruki dodir = spremi</div>
+    <div id="courtHint">Odakle je šut · dodir = označi mjesto · dvostruki dodir = potvrdi</div>
     <div id="courtWrap">
-      <svg id="courtSvg" viewBox="-6 -12 412 416" preserveAspectRatio="xMidYMid meet">
+      <svg id="courtSvg" viewBox="-6 -12 412 264" preserveAspectRatio="xMidYMid meet">
         <g id="courtGeo">
         <rect x="0" y="0" width="400" height="400" fill="#0f172a" stroke="#e2e8f0" stroke-width="3" vector-effect="non-scaling-stroke"/>
         <g id="zoneFills" opacity="0.45" shape-rendering="crispEdges" style="pointer-events:none;"></g>
@@ -443,6 +478,13 @@
         </g>
         </g>
       </svg>
+    </div>
+    <div id="courtBlocks">
+      <span class="lbl">Blok</span>
+      <button id="cb0" onclick="courtBlock(0)" class="btn-slate cb">0</button>
+      <button id="cb1" onclick="courtBlock(1)" class="btn-slate cb">1</button>
+      <button id="cb2" onclick="courtBlock(2)" class="btn-slate cb">2</button>
+      <button id="cb3" onclick="courtBlock(3)" class="btn-slate cb">3</button>
     </div>
     <div id="courtFoot" style="gap:8px;"><button onclick="court7m()" class="btn-amber">7m (7p)</button><button onclick="court3g()" class="btn-amber">Prazan gol (3g)</button></div>
   </div>
@@ -990,12 +1032,12 @@
     var courtOpen = false, courtDismissed = false, lastTap = { t: 0, x: 0, y: 0 };
     // Teren se u uspravnom zaslonu rasteže okomito (k > 1) da popuni prostor.
     // Unutarnje koordinate (20 jedinica = 1 m) ostaju iste, pa zone i X/Y ne ovise o k.
-    var courtK = 1, COURT_K_MAX = 1.8;
+    var courtK = 1, COURT_K_MAX = 1, VIEW_Y = 252; // view ends just past the 12 m mark
     function placeText(el, k) {
       el.setAttribute('transform', 'translate(' + el.getAttribute('data-x') + ',' + el.getAttribute('data-y') + ') scale(1,' + (1 / k) + ')');
     }
-    function setCourtScale(svg, k) {
-      svg.setAttribute('viewBox', '-6 ' + (-12 * k) + ' 412 ' + (416 * k));
+    function setCourtScale(svg, k, full) {
+      svg.setAttribute('viewBox', '-6 ' + (-12 * k) + ' 412 ' + ((full ? 416 : VIEW_Y + 12) * k));
       svg.querySelector('g').setAttribute('transform', 'scale(1,' + k + ')');
       svg.querySelectorAll('[data-x]').forEach(function(el) { placeText(el, k); });
     }
@@ -1030,7 +1072,7 @@
             if (cur !== null) html += '<rect x="' + start + '" y="' + y + '" width="' + (x - start) + '" height="' + step + '" fill="' + ZONE_COL[cur] + '"/>';
             cur = z; start = x;
           }
-          if (z) {
+          if (z && z !== '3g' && y < VIEW_Y) {
             var k = (z === '3g' || z === '3p' || z === '3v') ? z : z + (x + step / 2 < 200 ? 'L' : 'R');
             var c = cen[k] || (cen[k] = { x: 0, y: 0, n: 0, z: z });
             c.x += x + step / 2; c.y += y + step / 2; c.n++;
@@ -1056,7 +1098,10 @@
     }
     function refreshGoal() { GOAL_CELLS.forEach(function(c) { document.getElementById('gc_' + c).classList.toggle('sel', goalCell === c); }); }
     function goalOutside(ev) { if (ev.target.closest && ev.target.closest('#goalGrid')) return; pickGoal('OUT'); }
-    function pickGoal(c) { goalCell = c; refreshGoal(); showCourt(); }
+    var pendingOrigin = null;
+    function setOrigin(zone, x, y, src) { if (currentStep !== 4) return; pendingOrigin = { zone: zone, x: x, y: y, src: src }; goalCell = null; showGoal(); }
+    function finishShot() { if (currentStep !== 4 || !pendingOrigin) return; var o = pendingOrigin; pendingOrigin = null; saveEvent(o.zone, o.x, o.y, o.src); }
+    function pickGoal(c) { goalCell = c; refreshGoal(); finishShot(); }
     function refreshCourtBlocks() {
       for (var i = 0; i < 4; i++) document.getElementById('cb' + i).classList.toggle('sel', activeBlocks === i);
       document.getElementById('courtBlocks').classList.toggle('changed', activeBlocks > 0);
@@ -1067,19 +1112,19 @@
     }
     function openCourt() {
       if (currentStep !== 4) return;
-      goalCell = null;
+      goalCell = null; pendingOrigin = null;
       courtOpen = true; courtDismissed = false;
-      showGoal();
+      showCourt();
     }
     function showGoal() {
-      document.getElementById('goalTitle').innerText = stepLabel();
+      var o = pendingOrigin, where = !o ? '' : o.zone === '7p' ? ' · 7m' : o.zone === '3g' && o.src === 'gumb' ? ' · prazan gol' : ' · ' + o.zone;
+      document.getElementById('goalTitle').innerText = stepLabel() + where + ' · blok ' + (activeBlocks || 0);
       refreshGoal();
       document.getElementById('courtPanel').style.display = 'none';
       document.getElementById('goalPanel').style.display = 'flex';
     }
     function showCourt() {
-      var arr = goalCell === 'OUT' ? ' · izvan gola' : (goalCell ? ' · ' + GOAL_ARROWS[GOAL_CELLS.indexOf(goalCell)] : '');
-      document.getElementById('courtTitle').innerText = stepLabel() + arr;
+      document.getElementById('courtTitle').innerText = stepLabel();
       refreshCourtBlocks();
       document.getElementById('mk').style.display = 'none';
       lastTap = { t: 0, x: 0, y: 0 };
@@ -1087,22 +1132,22 @@
       document.getElementById('courtPanel').style.display = 'flex';
       fitCourt();
     }
-    function skipGoal() { goalCell = null; refreshGoal(); showCourt(); }
-    function closeGoal() {
-      hideCourt();
+    function skipGoal() { goalCell = null; refreshGoal(); finishShot(); }
+    function closeGoal() { pendingOrigin = null; goalCell = null; showCourt(); }
+    function closeCourt() {
+      hideCourt(); pendingOrigin = null;
       activeOutcome = null; activeBlocks = null;
       currentStep = activeAssist ? 3 : 2;
       updateWorkflowUI();
     }
     function hideCourt() { document.getElementById('courtPanel').style.display = 'none'; document.getElementById('goalPanel').style.display = 'none'; courtOpen = false; }
-    function closeCourt() { showGoal(); }
     function courtBlock(i) { selectBlocks(i); refreshCourtBlocks(); }
     function courtTap(ev) {
       ev.preventDefault();
       var svg = document.getElementById('courtSvg');
       var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
       var p = pt.matrixTransform(document.getElementById('courtGeo').getScreenCTM().inverse());
-      var x = Math.min(400, Math.max(0, p.x)), y = Math.min(400, Math.max(0, p.y));
+      var x = Math.min(400, Math.max(0, p.x)), y = Math.min(VIEW_Y, Math.max(0, p.y));
       var mk = document.getElementById('mk');
       mk.setAttribute('transform', 'translate(' + x + ',' + y + ') scale(1,' + (1 / courtK) + ')');
       var tx = document.getElementById('mkT'); tx.setAttribute('y', y * courtK < 30 ? 28 : -14);
@@ -1112,11 +1157,11 @@
       var now = Date.now();
       if (now - lastTap.t < 400 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40) {
         lastTap.t = 0;
-        if (currentStep === 4) saveEvent(classify(x, y), +(x / 20).toFixed(1), +(y / 20).toFixed(1), 'dodir');
+        setOrigin(classify(x, y), +(x / 20).toFixed(1), +(y / 20).toFixed(1), 'dodir');
       } else { lastTap = { t: now, x: x, y: y }; }
     }
-    function court7m() { if (currentStep === 4) { activeBlocks = 0; saveEvent('7p', 10, 7, 'gumb'); } }
-    function court3g() { if (currentStep === 4) saveEvent('3g', undefined, undefined, 'gumb'); }
+    function court7m() { if (currentStep === 4) { activeBlocks = 0; setOrigin('7p', 10, 7, 'gumb'); } }
+    function court3g() { setOrigin('3g', undefined, undefined, 'gumb'); }
     function startTicking() { clearInterval(timerInterval); timerInterval = setInterval(tick, 250); }
     function pauseTimer() {
       if (!timerRunning) return;
@@ -1217,7 +1262,7 @@
       if (viewPlayer && players.indexOf(Number(viewPlayer)) < 0 && players.indexOf(viewPlayer) < 0) viewPlayer = '';
       var opts = '<option value="">Svi igrači</option>' + players.map(function(p) { return '<option value="' + esc(p) + '"' + (String(p) === viewPlayer ? ' selected' : '') + '>#' + esc(p) + '</option>'; }).join('');
       var src = document.getElementById('courtSvg').cloneNode(true);
-      setCourtScale(src, 1);
+      setCourtScale(src, 1, true);
       var zf = src.querySelector('#zoneFills'); if (zf) zf.setAttribute('opacity', '0.18');
       var zl = src.querySelector('#zoneLabels'); if (zl) zl.setAttribute('opacity', '0.5');
       ['courtHit', 'mk'].forEach(function(id) { var el = src.querySelector('#' + id); if (el) el.remove(); });
