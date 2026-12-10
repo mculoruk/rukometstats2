@@ -272,6 +272,29 @@
         <button onclick="saveRosterFromInput()" class="btn-amber" style="width:100%;">Spremi Popis Igrača</button>
       </div>
       <div style="background:#020617; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
+        <label style="font-size: 11px; font-weight:700; color:#fbbf24; display:block; margin-bottom:4px;">NAŠA EKIPA I DATUM UTAKMICE:</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <input id="inputTeam" type="text" list="teamList" autocomplete="off" placeholder="npr. Nexe 2" oninput="saveTeamDate()" onchange="teamChanged()" aria-label="Naša ekipa" style="background:#0f172a; border:1px solid #334155; color:#f8fafc; padding:8px; font-size:15px; border-radius:4px; flex:1 1 140px; min-width:0;">
+          <input id="inputGameDate" type="date" oninput="saveTeamDate()" onchange="teamChanged()" aria-label="Datum utakmice" style="background:#0f172a; border:1px solid #334155; color:#f8fafc; padding:8px; font-size:15px; border-radius:4px; flex:0 1 160px;">
+        </div>
+        <p style="font-size:12px; color:#94a3b8; line-height:1.5;">Ekipa i datum spremaju se u CSV (stupci <b style="color:#fde68a; font-family:monospace;">Tim</b> i <b style="color:#fde68a; font-family:monospace;">Datum</b>) i u ime datoteke. Izvještaji po njima povezuju broj na dresu s igračem. Datum se vraća na današnji kod „Reset utakmice”.</p>
+      </div>
+      <div style="background:#020617; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
+        <label style="font-size: 11px; font-weight:700; color:#fbbf24; display:block; margin-bottom:4px;">POPIS IGRAČA IZ ROSTER.CSV:</label>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input id="inputRosterUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/roster.csv" aria-label="Adresa datoteke roster.csv" style="background:#0f172a; border:1px solid #334155; color:#f8fafc; padding:8px; font-size:16px; border-radius:4px; flex:1; min-width:0;">
+          <button onclick="rfSetUrl()" class="btn-emerald">Učitaj</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <button onclick="document.getElementById('rfFileIn').click()" class="btn-slate">📄 Odaberi datoteku</button>
+          <button onclick="rfApply(true)" class="btn-amber">Učitaj brojeve za ekipu</button>
+          <input id="rfFileIn" type="file" accept=".csv,text/csv,text/plain" onchange="rfFile(this)" hidden>
+        </div>
+        <datalist id="teamList"></datalist>
+        <p id="rfStatus" style="font-size:12px; color:#94a3b8; line-height:1.5;"></p>
+        <p style="font-size:12px; color:#94a3b8; line-height:1.5; margin-top:4px;">Odabir ekipe ili datuma upisuje brojeve te ekipe s popisa (s gumbom „Vrati”). Popis se pamti na uređaju i radi bez interneta.</p>
+      </div>
+      <div style="background:#020617; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
         <label style="font-size: 11px; font-weight:700; color:#fbbf24; display:block; margin-bottom:4px;">UTAKMICA:</label>
         <div style="display:none;">
           <input id="newZoneCode" type="text" placeholder="Kod (5v)" style="background:#0f172a; border:1px solid #334155; color:#fff; padding:4px; font-size:11px; border-radius:4px;">
@@ -320,6 +343,7 @@
             <button id="btnMiss" onclick="selectOutcome('PROMASAJ')" style="background:#451a03; color:#f87171; border:1px solid #b45309;">PROMAŠAJ ❌</button>
             <button id="btnSave" onclick="selectOutcome('OBRANA')" style="background:#1e3a8a; color:#93c5fd; border:1px solid #3b82f6;">OBRANA 🧤</button>
             <button id="btnFault" onclick="selectOutcome('TEHNICKA')" style="background:#701a75; color:#f0abfc; border:1px solid #c026d3;">TEHNIČKA ⚠️</button>
+            <button id="btnSteal" onclick="selectOutcome('OSVOJENA_LOPTA')" style="background:#134e4a; color:#5eead4; border:1px solid #14b8a6; grid-column:1/-1;">OSVOJENA LOPTA 🔄</button>
           </div>
         </section>
 
@@ -465,6 +489,8 @@
     var timerInterval = null;
     var timerRunning = false;
     var gameName = "Utakmica 1";
+    function todayISO() { var d = new Date(), p = function(n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+    var teamName = "Nexe 2", gameDate = todayISO();
 
     // Load from local storage immediately
     try {
@@ -474,6 +500,8 @@
       if (sz) { var pz = JSON.parse(sz); if (pz.length>0) zones = pz; }
       var se = localStorage.getItem('handball_events');
       if (se) { loggedEvents = JSON.parse(se).filter(function(e) { return e.outcome !== 'PROTIVNIK_OKVIR' && e.outcome !== 'PROTIVNIK_IZVAN'; }); }
+      var tn = localStorage.getItem('handball_team'); if (tn !== null) teamName = tn;
+      var gd = localStorage.getItem('handball_gamedate'); if (gd) gameDate = gd;
       var gn = localStorage.getItem('handball_gamename');
       if (gn) { gameName = gn; document.getElementById('inputGameName').value = gameName; }
     } catch(e) {
@@ -486,7 +514,109 @@
         localStorage.setItem('handball_zones_v2', JSON.stringify(zones));
         localStorage.setItem('handball_events', JSON.stringify(loggedEvents));
         localStorage.setItem('handball_gamename', gameName);
+        localStorage.setItem('handball_team', teamName);
+        localStorage.setItem('handball_gamedate', gameDate);
       } catch (e) {}
+    }
+
+    function saveTeamDate() {
+      teamName = document.getElementById('inputTeam').value.trim();
+      gameDate = document.getElementById('inputGameDate').value || todayISO();
+      saveLocalStorage();
+    }
+    function fillTeamDate() { document.getElementById('inputTeam').value = teamName; document.getElementById('inputGameDate').value = gameDate; }
+
+    // ================= ROSTER.CSV (same file and rules as the reports) =================
+    var ROSTER_URL_DEFAULT = 'https://mculoruk.github.io/HandballStatsReport/roster.csv';
+    var RF = { url: ROSTER_URL_DEFAULT, text: '', at: 0, rows: [] };
+    function rfDate(v) { v = String(v || '').trim(); var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); m = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(v); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); return ''; }
+    function rfSeasonOk(s, date) { var m = /(\d{4})\s*[\/-]\s*\d{2,4}/.exec(s || ''); if (!m) return true; var y = +m[1]; return (y + '-07-01') <= date && date <= ((y + 1) + '-06-30'); }
+    function rfParse(text) {
+      var lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(function(l) { return l && l.indexOf('//') !== 0; });
+      if (!lines.length) return [];
+      var d = lines[0].indexOf(';') >= 0 ? ';' : lines[0].indexOf('\t') >= 0 ? '\t' : ',';
+      var head = lines[0].split(d).map(function(s) { return s.trim().toLowerCase(); });
+      var at = function(names) { for (var i = 0; i < head.length; i++) if (names.indexOf(head[i]) >= 0) return i; return -1; };
+      var I = { name: at(['name', 'ime', 'player', 'igrac']), team: at(['team', 'tim', 'ekipa']), season: at(['season', 'sezona']), num: at(['number', 'broj', 'no']), from: at(['from', 'od']), to: at(['to', 'do']) };
+      var out = [];
+      if (I.num < 0) {
+        lines.forEach(function(l) { var c = l.split(/[;,\t]/), n = parseInt(c[0], 10); if (!isNaN(n)) out.push({ num: n, name: c.slice(1).join(' ').trim(), team: '', season: '', from: '', to: '' }); });
+        return out;
+      }
+      lines.slice(1).forEach(function(l) {
+        var c = l.split(d).map(function(s) { return s.trim(); }), g = function(k) { return I[k] >= 0 ? (c[I[k]] || '') : ''; };
+        var n = parseInt(g('num'), 10); if (isNaN(n)) return;
+        out.push({ num: n, name: g('name'), team: g('team'), season: g('season'), from: rfDate(g('from')), to: rfDate(g('to')) });
+      });
+      return out;
+    }
+    function rfNumbers(team, date) {
+      var t = String(team || '').trim().toLowerCase(), nums = [];
+      if (!t) return nums;
+      RF.rows.forEach(function(r) {
+        if (r.team && r.team.toLowerCase() !== t) return;
+        if (date && ((r.from && r.from > date) || (r.to && r.to < date) || !rfSeasonOk(r.season, date))) return;
+        if (nums.indexOf(r.num) < 0) nums.push(r.num);
+      });
+      return nums.sort(function(a, b) { return a - b; });
+    }
+    function rfTeams() { var t = []; RF.rows.forEach(function(r) { if (r.team && t.indexOf(r.team) < 0) t.push(r.team); }); return t.sort(); }
+    function rfStatus(msg, bad) { var el = document.getElementById('rfStatus'); el.textContent = msg; el.style.color = bad ? '#fca5a5' : '#94a3b8'; }
+    function rfShow(cached) {
+      document.getElementById('teamList').innerHTML = rfTeams().map(function(t) { return '<option value="' + esc(t) + '">'; }).join('');
+      var when = RF.at ? new Date(RF.at).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      rfStatus(RF.rows.length ? 'Popis: ' + RF.rows.length + ' redaka · ekipe: ' + (rfTeams().join(', ') || '—') + ' · učitano ' + when + (cached ? ' (spremljena kopija)' : '') : 'Popis nije učitan.');
+    }
+    function rfLoadText(text, apply) {
+      var rows = rfParse(text);
+      if (!rows.length) { rfStatus('Datoteka nema stupac s brojevima (number / broj).', true); return false; }
+      RF.rows = rows; RF.text = text; RF.at = Date.now();
+      try { localStorage.setItem('handball_roster_csv', text); localStorage.setItem('handball_roster_at', String(RF.at)); } catch (e) {}
+      rfShow(false);
+      if (apply) rfApply(true);
+      return true;
+    }
+    function rfFetch(apply) {
+      if (!RF.url) { if (apply) rfStatus('Upiši adresu datoteke roster.csv.', true); return; }
+      if (apply) rfStatus('Učitavam…');
+      fetch(RF.url, { cache: 'no-store' }).then(function(r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function(t) { rfLoadText(t, apply); })
+        .catch(function() { if (apply) rfStatus('Ne mogu dohvatiti popis s te adrese (nema mreže ili stranica to ne dopušta). Koristi „Odaberi datoteku”.' + (RF.rows.length ? ' Koristi se spremljena kopija.' : ''), true); });
+    }
+    function rfSetUrl() {
+      RF.url = document.getElementById('inputRosterUrl').value.trim();
+      try { localStorage.setItem('handball_roster_url', RF.url); } catch (e) {}
+      rfFetch(true);
+    }
+    function rfFile(inp) {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var rd = new FileReader(); rd.onload = function() { rfLoadText(String(rd.result), true); }; rd.readAsText(f, 'utf-8');
+      inp.value = '';
+    }
+    function rosterChanged() {
+      if (typeof renderPlayerGrid === 'function') renderPlayerGrid();
+      if (typeof renderManual === 'function') renderManual();
+      var ta = document.getElementById('inputRoster'); if (ta) ta.value = roster.join(', ');
+    }
+    function rfApply(explicit) {
+      if (!RF.rows.length) { if (explicit) showToast('Popis igrača (roster.csv) nije učitan'); return; }
+      var nums = rfNumbers(teamName, gameDate);
+      if (!nums.length) { if (explicit) showToast('Nema igrača za „' + (teamName || '—') + '” na popisu za taj datum'); return; }
+      if (nums.join(',') === roster.join(',')) { if (explicit) showToast('✓ Brojevi za ' + teamName + ' već su učitani'); return; }
+      var prev = roster.slice();
+      roster = nums; saveLocalStorage(); rosterChanged();
+      showToast('✓ Brojevi za ' + teamName + ' (' + nums.length + ')', 'Vrati', function() { roster = prev; saveLocalStorage(); rosterChanged(); showToast('✓ Vraćeni prijašnji brojevi'); });
+    }
+    function teamChanged() { saveTeamDate(); rfApply(false); }
+    function rfInit() {
+      try {
+        var su = localStorage.getItem('handball_roster_url'); if (su !== null) RF.url = su;
+        var t = localStorage.getItem('handball_roster_csv');
+        if (t) { RF.rows = rfParse(t); RF.text = t; RF.at = +localStorage.getItem('handball_roster_at') || 0; }
+      } catch (e) {}
+      document.getElementById('inputRosterUrl').value = RF.url;
+      rfShow(true);
+      if (RF.url) fetch(RF.url, { cache: 'no-store' }).then(function(r) { if (!r.ok) throw 0; return r.text(); }).then(function(t) { rfLoadText(t, false); }).catch(function() {});
     }
 
     function saveGameName() {
@@ -501,6 +631,7 @@
       if (panel.style.display === 'block') {
         panel.style.top = document.querySelector('header').offsetHeight + 'px';
         document.getElementById('inputRoster').value = roster.join(', ');
+        fillTeamDate();
         renderZoneOrderEditor();
       }
     }
@@ -521,6 +652,8 @@
         loggedEvents = [];
         result = { home: '', away: '' };
         try { localStorage.setItem('handball_result', JSON.stringify(result)); } catch (e) {}
+        gameDate = todayISO();
+        fillTeamDate();
         saveLocalStorage();
         renderEventsLog();
         showToast("Svi unosi su obrisani");
@@ -640,7 +773,7 @@
 
     function selectOutcome(outcomeType) {
       activeOutcome = outcomeType;
-      if (outcomeType === 'OBRANA' || outcomeType === 'TEHNICKA') {
+      if (outcomeType === 'OBRANA' || outcomeType === 'TEHNICKA' || outcomeType === 'OSVOJENA_LOPTA') {
         activeAssist = null;
         saveEvent('');
       } else {
@@ -718,6 +851,7 @@
         if (label === 'PROMASAJ') { color = '#f87171'; label = 'PROMAŠAJ'; }
         else if (label === 'OBRANA') { color = '#93c5fd'; label = 'OBRANA'; }
         else if (label === 'TEHNICKA') { color = '#f0abfc'; label = 'TEHNIČKA'; }
+        else if (label === 'OSVOJENA_LOPTA') { color = '#5eead4'; label = 'OSVOJENA LOPTA'; }
         else if (label === 'GOL') { color = '#34d399'; label = 'GOL'; }
 
         return '<div class="log-item">' +
@@ -758,7 +892,7 @@
       toastTimer = setTimeout(function() { t.style.display = 'none'; }, label ? 5000 : 1500);
     }
     function flashSaved(e) {
-      var l = e.outcome === 'PROMASAJ' ? 'PROMAŠAJ' : e.outcome === 'TEHNICKA' ? 'TEHNIČKA' : e.outcome;
+      var l = e.outcome === 'PROMASAJ' ? 'PROMAŠAJ' : e.outcome === 'TEHNICKA' ? 'TEHNIČKA' : e.outcome === 'OSVOJENA_LOPTA' ? 'OSVOJENA LOPTA' : e.outcome;
       showToast('✓ #' + e.shooter + ' ' + l + (e.assist ? ' (A #' + e.assist + ')' : '') + (e.blocks > 0 ? ' · blok ' + e.blocks : '') + (e.zone ? ' · ' + e.zone : '') + (videoMode ? ' · min ' + (Math.floor(e.seconds / 60) + 1) : ''));
       try { if (navigator.vibrate) navigator.vibrate(30); } catch (x) {}
     }
@@ -1040,17 +1174,17 @@
     function buildFileName() {
       var name = document.getElementById('inputGameName').value || 'utakmica';
       var score = (result.home !== '' && result.away !== '') ? '_' + result.home + '-' + result.away : '';
-      return (name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').toLowerCase() || 'utakmica') + score + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+      return (name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').toLowerCase() || 'utakmica') + score + '_' + (gameDate || todayISO()) + '.csv';
     }
 
     function buildCSV() {
       var name = document.getElementById('inputGameName').value || 'utakmica';
       var q = function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
-      var rows = ['Utakmica;Poluvrijeme;Vrijeme;Sekunde;Igrac;Asistent;Ishod;Blok;Zona;X_m;Y_m;Izvor_lokacije;Gol_pozicija;Minuta;Rezultat_mi;Rezultat_protivnik'];
+      var rows = ['Utakmica;Poluvrijeme;Vrijeme;Sekunde;Igrac;Asistent;Ishod;Blok;Zona;X_m;Y_m;Izvor_lokacije;Gol_pozicija;Minuta;Rezultat_mi;Rezultat_protivnik;Tim;Datum'];
       loggedEvents.slice().reverse().forEach(function(e) {
-        rows.push([q(name), e.half || '', e.timestamp, e.seconds, e.shooter, e.assist || '', e.outcome || 'GOL', e.blocks, e.zone, String(e.x === undefined ? '' : e.x).replace('.', ','), String(e.y === undefined ? '' : e.y).replace('.', ','), e.src || (e.x === undefined || e.x === '' ? 'zona' : 'dodir'), e.goal || '', Math.floor(e.seconds / 60) + 1, result.home, result.away].join(';'));
+        rows.push([q(name), e.half || '', e.timestamp, e.seconds, e.shooter, e.assist || '', e.outcome || 'GOL', e.blocks, e.zone, String(e.x === undefined ? '' : e.x).replace('.', ','), String(e.y === undefined ? '' : e.y).replace('.', ','), e.src || (e.x === undefined || e.x === '' ? 'zona' : 'dodir'), e.goal || '', Math.floor(e.seconds / 60) + 1, result.home, result.away, q(teamName), gameDate || todayISO()].join(';'));
       });
-      var blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       var fname = buildFileName();
       return { blob: blob, fname: fname };
     }
@@ -1117,9 +1251,9 @@
       document.getElementById('mapHolder').appendChild(src);
     }
     function openView() {
-      var lab = { GOL: 'GOL', PROMASAJ: 'PROMAŠAJ', OBRANA: 'OBRANA', TEHNICKA: 'TEHNIČKA'};
-      var col = { GOL: '#34d399', PROMASAJ: '#f87171', OBRANA: '#93c5fd', TEHNICKA: '#f0abfc'};
-      document.getElementById('viewTitle').innerText = (document.getElementById('inputGameName').value || 'Utakmica') + ' · ' + loggedEvents.length + ' šuteva';
+      var lab = { GOL: 'GOL', PROMASAJ: 'PROMAŠAJ', OBRANA: 'OBRANA', TEHNICKA: 'TEHNIČKA', OSVOJENA_LOPTA: 'OSVOJENA LOPTA'};
+      var col = { GOL: '#34d399', PROMASAJ: '#f87171', OBRANA: '#93c5fd', TEHNICKA: '#f0abfc', OSVOJENA_LOPTA: '#5eead4'};
+      document.getElementById('viewTitle').innerText = (teamName ? teamName + ' – ' : '') + (document.getElementById('inputGameName').value || 'Utakmica') + ' · ' + (gameDate || todayISO()).split('-').reverse().join('.') + '. · ' + loggedEvents.length + ' šuteva';
       renderResult();
       document.getElementById('btnShare').style.display = navigator.share ? '' : 'none';
       var body = '<table><tr><th>Pol</th><th>Min</th><th>Vrijeme</th><th>Igrač</th><th>Asist</th><th>Ishod</th><th>Blok</th><th>Zona</th><th>X</th><th>Y</th><th>Gol</th></tr>';
@@ -1137,6 +1271,7 @@
     function closeView() { document.getElementById('viewPanel').style.display = 'none'; }
 
     // Direct render on script load
+    fillTeamDate();
     renderPlayerGrid();
     renderCourtZones();
     updateWorkflowUI();
@@ -1145,6 +1280,7 @@
     restoreMode();
     buildZoneMap();
     buildGoalGrid();
+    rfInit();
   </script>
 </body>
 </html>
