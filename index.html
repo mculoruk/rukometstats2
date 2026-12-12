@@ -191,8 +191,8 @@
     #courtBar .cb { padding: 8px 12px; }
     #courtBar .cb.sel { background: #f59e0b; color: #020617; }
     #courtHint { text-align: center; font-size: 11px; color: #94a3b8; padding: 4px; }
-    #courtWrap { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; padding: 2px 6px; }
-    #courtWrap svg { width: 100%; height: auto; max-height: calc(100dvh - 240px); touch-action: manipulation; }
+    #courtWrap { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; padding: 2px 6px; }
+    #courtWrap svg { width: 100%; height: 100%; touch-action: manipulation; }
     #courtFoot { padding: 8px; display: flex; justify-content: center; }
     #secBlocks { display: none !important; }
     .ob-row { grid-template-columns: 1fr !important; }
@@ -206,7 +206,7 @@
     #goalGrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; background: #1e293b; padding: 6px; border: 3px solid #e2e8f0; border-radius: 6px; width: min(92vw, 560px); height: min(62vw, 100%); max-height: 100%; }
     #goalGrid button { padding: 0; font-size: 36px; }
     #goalGrid button.sel { background: #f59e0b; color: #020617; }
-    @media (max-height: 520px) { #courtHint, #goalHint { display: none; } #courtFoot { padding: 4px; } #courtBlocks { margin-top: 4px; padding: 2px; } #courtBlocks .cb { padding: 6px 0; font-size: 18px; } #courtWrap svg { max-height: calc(100dvh - 150px); } }
+    @media (max-height: 520px) { #courtHint, #goalHint { display: none; } #courtFoot { padding: 4px; } #courtBlocks { margin-top: 4px; padding: 2px; } #courtBlocks .cb { padding: 6px 0; font-size: 18px; } }
     #secMinutes { flex: 0 0 auto; }
     #minuteGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
     #minuteGrid .mb { padding: 8px 0; font-size: 12px; min-width: 0; }
@@ -1039,7 +1039,7 @@
     var courtOpen = false, courtDismissed = false, lastTap = { t: 0, x: 0, y: 0 };
     // Teren se u uspravnom zaslonu rasteže okomito (k > 1) da popuni prostor.
     // Unutarnje koordinate (20 jedinica = 1 m) ostaju iste, pa zone i X/Y ne ovise o k.
-    var courtK = 1, COURT_K_MAX = 1, VIEW_Y = 252; // view ends just past the 12 m mark
+    var courtK = 1, COURT_K_MAX = 2, VIEW_Y = 252; // view ends just past the 12 m mark
     function placeText(el, k) {
       el.setAttribute('transform', 'translate(' + el.getAttribute('data-x') + ',' + el.getAttribute('data-y') + ') scale(1,' + (1 / k) + ')');
     }
@@ -1049,10 +1049,11 @@
       svg.querySelectorAll('[data-x]').forEach(function(el) { placeText(el, k); });
     }
     function fitCourt() {
-      var w = document.getElementById('courtWrap');
-      var W = w.clientWidth - 4, H = w.clientHeight - 4;
+      // stretch the court vertically into the free height (max 2x); taps are converted back to real metres
+      var b = document.getElementById('courtSvg').getBoundingClientRect();
+      var W = b.width, H = b.height;
       if (W <= 0 || H <= 0) return;
-      courtK = Math.max(1, Math.min(COURT_K_MAX, (H / W) * 412 / 416));
+      courtK = Math.max(1, Math.min(COURT_K_MAX, (H / W) * 412 / (VIEW_Y + 12)));
       setCourtScale(document.getElementById('courtSvg'), courtK);
     }
     window.addEventListener('resize', function() { if (document.getElementById('courtPanel').style.display === 'flex') fitCourt(); });
