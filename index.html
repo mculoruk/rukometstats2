@@ -1101,7 +1101,7 @@
     var pendingOrigin = null;
     function setOrigin(zone, x, y, src) { if (currentStep !== 4) return; pendingOrigin = { zone: zone, x: x, y: y, src: src }; goalCell = null; showGoal(); }
     function finishShot() { if (currentStep !== 4 || !pendingOrigin) return; var o = pendingOrigin; pendingOrigin = null; saveEvent(o.zone, o.x, o.y, o.src); }
-    function pickGoal(c) { goalCell = c; refreshGoal(); finishShot(); }
+    function pickGoal(c) { if (!goalReady()) return; goalCell = c; refreshGoal(); finishShot(); }
     function refreshCourtBlocks() {
       for (var i = 0; i < 4; i++) document.getElementById('cb' + i).classList.toggle('sel', activeBlocks === i);
       document.getElementById('courtBlocks').classList.toggle('changed', activeBlocks > 0);
@@ -1116,7 +1116,12 @@
       courtOpen = true; courtDismissed = false;
       showCourt();
     }
+    // iPad/iPhone send a click ~immediately after the finger-down that opened this screen;
+    // ignore taps on it for a moment so that click can't pick a goal cell by itself
+    var goalReadyAt = 0;
+    function goalReady() { return Date.now() >= goalReadyAt; }
     function showGoal() {
+      goalReadyAt = Date.now() + 400;
       var o = pendingOrigin, where = !o ? '' : o.zone === '7p' ? ' · 7m' : o.zone === '3g' && o.src === 'gumb' ? ' · prazan gol' : ' · ' + o.zone;
       document.getElementById('goalTitle').innerText = stepLabel() + where + ' · blok ' + (activeBlocks || 0);
       refreshGoal();
@@ -1132,8 +1137,8 @@
       document.getElementById('courtPanel').style.display = 'flex';
       fitCourt();
     }
-    function skipGoal() { goalCell = null; refreshGoal(); finishShot(); }
-    function closeGoal() { pendingOrigin = null; goalCell = null; showCourt(); }
+    function skipGoal() { if (!goalReady()) return; goalCell = null; refreshGoal(); finishShot(); }
+    function closeGoal() { if (!goalReady()) return; pendingOrigin = null; goalCell = null; showCourt(); }
     function closeCourt() {
       hideCourt(); pendingOrigin = null;
       activeOutcome = null; activeBlocks = null;
